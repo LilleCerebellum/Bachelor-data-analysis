@@ -182,6 +182,14 @@ sorteret_counts = (
 st.bar_chart(sorteret_counts, use_container_width=True, sort=False)
 
 
+
+#Planlagt prøvetagning fordelt på døgnet
+st.bar_chart("planlagt prøvetagning fordelt på døgnet", df_filtered["Pl.prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
+
+#Prøvetagning fordelt på døgnet
+st.bar_chart("Prøvetagning fordelt på døgnet", df_filtered["Prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
+
+
 # Normalfordeling: prøvetagning -> modtagelse
 st.write("Normalfordelingsplot af Tids difference fra prøvetagning til modtagelse")
 
