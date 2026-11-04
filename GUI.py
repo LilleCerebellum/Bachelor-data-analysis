@@ -182,44 +182,71 @@ sorteret_counts = (
 st.bar_chart(sorteret_counts, use_container_width=True, sort=False)
 
 
-def hour_bins(time_column):
-    # Convert timedelta to hour of day (0-23)
-    hours = (time_column.dt.total_seconds() // 3600).astype("Int64")
 
-    # Create labels: 0-1, 1-2, ..., 23-24
-    labels = [f"{h}-{h + 1}" for h in range(24)]
 
-    binned = pd.cut(
-        hours,
-        bins=range(0, 25),
-        labels=labels,
-        right=False,
-        include_lowest=True
-    )
 
-    # Count samples in each hourly bin
-    counts = binned.value_counts().sort_index()
 
-    return pd.DataFrame({
-        "Tidsinterval": counts.index.astype(str),
-        "Antal": counts.values
-    })
+# List of interval labels
+time_intervals = [
+    "00-01", "01-02", "02-03", "03-04", "04-05", "05-06",
+    "06-07", "07-08", "08-09", "09-10", "10-11", "11-12",
+    "12-13", "13-14", "14-15", "15-16", "16-17", "17-18",
+    "18-19", "19-20", "20-21", "21-22", "22-23", "23-24"
+]
+
+hour_bins = list(range(25))
 
 #Planlagt prøvetagning fordelt på døgnet
 st.write("Planlagt prøvetagning fordelt på døgnet")
 
-planlagt_chart = hour_bins(df_filtered["Pl.prvt.kl"])
+hours = df_filtered["Pl.prvt.kl"].dt.hour
+
+df_filtered["Pl.prvt.kl.interval"] = pd.cut(
+    hours,
+    bins=hour_bins,
+    labels=time_intervals,
+    right=False
+)
+
+interval_counts = (
+    df_filtered["Pl.prvt.kl.interval"]
+    .value_counts()
+    .reindex(time_intervals, fill_value=0)
+    .reset_index()
+)
+
+interval_counts.columns = ["Tidsinterval", "Antal"]
 
 
-st.bar_chart(planlagt_chart, use_container_width=True)
+st.bar_chart(interval_counts, x="Tidsinterval", y="Antal", use_container_width=True)
 
 #Prøvetagning fordelt på døgnet
 st.write("Prøvetagning fordelt på døgnet")
 
-prøvetagning_chart = hour_bins(df_filtered["Prvt.kl"])
+
+hours_2 = df_filtered["prvt.kl"].dt.hour
+
+df_filtered["Prvt.kl.interval"] = pd.cut(
+    hours_2,
+    bins=hour_bins,
+    labels=time_intervals,
+    right=False
+)
+
+interval_counts_2 = (
+    df_filtered["Prvt.kl.interval"]
+    .value_counts()
+    .reindex(time_intervals, fill_value=0)
+    .reset_index()
+)
+
+interval_counts_2.columns = ["Tidsinterval", "Antal"]
 
 
-st.bar_chart(prøvetagning_chart, use_container_width=True)
+st.bar_chart(interval_counts_2, x="Tidsinterval", y="Antal", use_container_width=True)
+
+
+st.bar_chart(df_filtered["Prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
 
 
 # Normalfordeling: prøvetagning -> modtagelse
