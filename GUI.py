@@ -184,10 +184,12 @@ st.bar_chart(sorteret_counts, use_container_width=True, sort=False)
 
 
 #Planlagt prøvetagning fordelt på døgnet
-st.bar_chart("planlagt prøvetagning fordelt på døgnet", df_filtered["Pl.prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
+st.write("Planlagt prøvetagning fordelt på døgnet")
+st.bar_chart(df_filtered["Pl.prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
 
 #Prøvetagning fordelt på døgnet
-st.bar_chart("Prøvetagning fordelt på døgnet", df_filtered["Prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
+st.write("Prøvetagning fordelt på døgnet")
+st.bar_chart(df_filtered["Prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
 
 
 # Normalfordeling: prøvetagning -> modtagelse
