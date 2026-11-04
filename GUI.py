@@ -199,7 +199,7 @@ hour_bins = list(range(25))
 #Planlagt prøvetagning fordelt på døgnet
 st.write("Planlagt prøvetagning fordelt på døgnet")
 
-hours = df_filtered["Pl.prvt.kl"].dt.hour
+hours = df_filtered["Pl.prvt.kl"].dt.total_seconds() // 3600
 
 df_filtered["Pl.prvt.kl.interval"] = pd.cut(
     hours,
@@ -224,7 +224,7 @@ st.bar_chart(interval_counts, x="Tidsinterval", y="Antal", use_container_width=T
 st.write("Prøvetagning fordelt på døgnet")
 
 
-hours_2 = df_filtered["prvt.kl"].dt.hour
+hours_2 = df_filtered["Prvt.kl"].dt.total_seconds() // 3600
 
 df_filtered["Prvt.kl.interval"] = pd.cut(
     hours_2,
