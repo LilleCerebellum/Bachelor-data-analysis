@@ -182,14 +182,44 @@ sorteret_counts = (
 st.bar_chart(sorteret_counts, use_container_width=True, sort=False)
 
 
+def hour_bins(time_column):
+    # Convert timedelta to hour of day (0-23)
+    hours = (time_column.dt.total_seconds() // 3600).astype("Int64")
+
+    # Create labels: 0-1, 1-2, ..., 23-24
+    labels = [f"{h}-{h + 1}" for h in range(24)]
+
+    binned = pd.cut(
+        hours,
+        bins=range(0, 25),
+        labels=labels,
+        right=False,
+        include_lowest=True
+    )
+
+    # Count samples in each hourly bin
+    counts = binned.value_counts().sort_index()
+
+    return pd.DataFrame({
+        "Tidsinterval": counts.index.astype(str),
+        "Antal": counts.values
+    })
 
 #Planlagt prøvetagning fordelt på døgnet
 st.write("Planlagt prøvetagning fordelt på døgnet")
-st.bar_chart(df_filtered["Pl.prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
+
+planlagt_chart = hour_bins(df_filtered["Pl.prvt.kl"])
+
+
+st.bar_chart(planlagt_chart, use_container_width=True)
 
 #Prøvetagning fordelt på døgnet
 st.write("Prøvetagning fordelt på døgnet")
-st.bar_chart(df_filtered["Prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
+
+prøvetagning_chart = hour_bins(df_filtered["Prvt.kl"])
+
+
+st.bar_chart(prøvetagning_chart, use_container_width=True)
 
 
 # Normalfordeling: prøvetagning -> modtagelse
