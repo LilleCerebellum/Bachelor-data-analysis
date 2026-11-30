@@ -18,13 +18,13 @@ def load_and_prepare():
     df1 = pd.read_excel(
         filename2026,
         sheet_name="Data Akutafd-010126-310826",
-        engine="calamine",
+    
     )
 
     df2 = pd.read_excel(
         filename2025,
         sheet_name="Akutafd-010125-311225",
-        engine="calamine",
+        
     )
 
     df = pd.concat([df1, df2], ignore_index=True)
