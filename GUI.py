@@ -12,34 +12,23 @@ st.set_page_config(layout="centered")
 filename2026 = "Akutafd-010126-310826 (version 2).xlsx"
 filename2025 = "Akutafd datasæt 2025.xlsx"
 
+
 @st.cache_data(show_spinner="Indlæser og forbereder data...")
 def load_and_prepare():
-    try:
-        df1 = pd.read_excel(
-            filename2026,
-            sheet_name="Data Akutafd-010126-310826"
-        )
-    except Exception as e:
-        st.error(
-            "2026-filen kunne ikke indlæses. Tjek filnavn, mappe og arknavn.\\n\\n"
-            f"Fejl: {e}"
-        )
-        st.stop()
+    df1 = pd.read_excel(
+        filename2026,
+        sheet_name="Data Akutafd-010126-310826",
+    
+    )
 
-    try:
-        df2 = pd.read_excel(
-            filename2025,
-            sheet_name="Akutafd-010125-311225"
-        )
-    except Exception as e:
-        st.error(
-            "2025-filen kunne ikke indlæses. Tjek filnavn, mappe og arknavn.\\n\\n"
-            f"Fejl: {e}"
-        )
-        st.stop()
+    df2 = pd.read_excel(
+        filename2025,
+        sheet_name="Akutafd-010125-311225",
+        
+    )
 
     df = pd.concat([df1, df2], ignore_index=True)
-    
+
     dato_cols = [
         "Pl.prvt.dato", "Prvt.dato", "Modtag.dato",
         "Analysedato", "Godk.dato"
@@ -58,8 +47,12 @@ def load_and_prepare():
         )
 
     for col in kl_cols:
+        klokkeslaet = df[col].astype(str).str.extract(
+            r"(\d{1,2}:\d{2}:\d{2}(?:\.\d+)?)",
+            expand=False
+        )
         df[col] = pd.to_timedelta(
-            df[col].astype(str),
+            klokkeslaet,
             errors="coerce"
         )
 
