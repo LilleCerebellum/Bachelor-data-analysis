@@ -2,215 +2,161 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import norm
-import altair as alt
 import streamlit as st
 
-
 st.set_page_config(layout="centered")
-
 
 filename2026 = "Akutafd-010126-310826 (version 2).xlsx"
 filename2025 = "Akutafd datasæt 2025.xlsx"
 
 
-@st.cache_data(show_spinner="Indlæser og forbereder data...")
-def load_and_prepare():
-    df1 = pd.read_excel(
-        filename2026,
-        sheet_name="Data Akutafd-010126-310826",
-    
-    )
+df1 = pd.read_excel(
+    filename2026,
+    sheet_name="Data Akutafd-010126-310826"
+)
+df2 = pd.read_excel(
+    filename2025,
+    sheet_name="Akutafd-010125-311225"
+)
 
-    df2 = pd.read_excel(
-        filename2025,
-        sheet_name="Akutafd-010125-311225",
-        
-    )
-
-    df = pd.concat([df1, df2], ignore_index=True)
-
-    dato_cols = [
-        "Pl.prvt.dato", "Prvt.dato", "Modtag.dato",
-        "Analysedato", "Godk.dato"
-    ]
-
-    kl_cols = [
-        "Pl.prvt.kl", "Prvt.kl", "Modtag.kl",
-        "Ana.kl.", "Godk.kl."
-    ]
-
-    for col in dato_cols:
-        df[col] = pd.to_datetime(
-            df[col],
-            format="%d/%m/%Y",
-            errors="coerce"
-        )
-
-    for col in kl_cols:
-        df[col] = pd.to_timedelta(
-            df[col].astype(str),
-            errors="coerce"
-        )
-
-    df["UgedagPrvt"] = df["Prvt.dato"].dt.day_name()
-
-    df["Pl.prvt_datetime"] = df["Pl.prvt.dato"] + df["Pl.prvt.kl"]
-    df["Prvt_datetime"] = df["Prvt.dato"] + df["Prvt.kl"]
-    df["Modtag_datetime"] = df["Modtag.dato"] + df["Modtag.kl"]
-    df["Analyse_datetime"] = df["Analysedato"] + df["Ana.kl."]
-    df["Godk_datetime"] = df["Godk.dato"] + df["Godk.kl."]
-
-    df["Planlagt til prøvetagning"] = (
-        df["Prvt_datetime"] - df["Pl.prvt_datetime"]
-    ).dt.total_seconds() / 60
-
-    df["Prøvetagning til modtagelse"] = (
-        df["Modtag_datetime"] - df["Prvt_datetime"]
-    ).dt.total_seconds() / 60
-
-    df["Modtagelse til analyse"] = (
-        df["Analyse_datetime"] - df["Modtag_datetime"]
-    ).dt.total_seconds() / 60
-
-    df["Analyse til godkendelse"] = (
-        df["Godk_datetime"] - df["Analyse_datetime"]
-    ).dt.total_seconds() / 60
-
-    df["Flowtid_min"] = (
-        df["Godk_datetime"] - df["Prvt_datetime"]
-    ).dt.total_seconds() / 60
-
-    df["Flowtid_timer"] = df["Flowtid_min"] / 60
-
-    time_intervals = [
-        "00-01", "01-02", "02-03", "03-04", "04-05", "05-06",
-        "06-07", "07-08", "08-09", "09-10", "10-11", "11-12",
-        "12-13", "13-14", "14-15", "15-16", "16-17", "17-18",
-        "18-19", "19-20", "20-21", "21-22", "22-23", "23-24"
-    ]
-
-    hour_bins = list(range(25))
-
-    df["Pl.prvt.kl.interval"] = pd.cut(
-        df["Pl.prvt.kl"].dt.total_seconds() // 3600,
-        bins=hour_bins,
-        labels=time_intervals,
-        right=False
-    )
-
-    df["Prvt.kl.interval"] = pd.cut(
-        df["Prvt.kl"].dt.total_seconds() // 3600,
-        bins=hour_bins,
-        labels=time_intervals,
-        right=False
-    )
-
-    return df
-
-
-df = load_and_prepare()
-
-
-# ---------- FILTRE ----------
+df = pd.DataFrame()
 
 valgAAR = st.selectbox(
     "2025 eller 2026",
     options=["Begge", "2025", "2026"]
 )
 
+if valgAAR == "Begge":
+    df = pd.concat([df1, df2], ignore_index=True)
+elif valgAAR == "2025":
+    df = df2
+elif valgAAR == "2026":
+    df = df1
+
+
+
+
+# Konverter datoer og klokkeslæt
+dato_cols = [
+    "Pl.prvt.dato", "Prvt.dato", "Modtag.dato",
+    "Analysedato", "Godk.dato"
+]
+
+kl_cols = [
+    "Pl.prvt.kl", "Prvt.kl", "Modtag.kl",
+    "Ana.kl.", "Godk.kl."
+]
+
+
+
+for col in dato_cols:
+    df[col] = pd.to_datetime(df[col], format="%d/%m/%Y", errors="coerce")
+
+for col in kl_cols:
+    df[col] = pd.to_timedelta(df[col].astype(str), errors="coerce")
+
+df["UgedagPrvt"] = df["Prvt.dato"].dt.day_name()
+
+df["Pl.prvt_datetime"] = df["Pl.prvt.dato"] + df["Pl.prvt.kl"]
+df["Prvt_datetime"] = df["Prvt.dato"] + df["Prvt.kl"]
+df["Modtag_datetime"] = df["Modtag.dato"] + df["Modtag.kl"]
+df["Analyse_datetime"] = df["Analysedato"] + df["Ana.kl."]
+df["Godk_datetime"] = df["Godk.dato"] + df["Godk.kl."]
+
+
+
+
+
+df["Planlagt til prøvetagning"] = (
+    df["Prvt_datetime"] - df["Pl.prvt_datetime"]
+).dt.total_seconds() / 60
+
+df["Prøvetagning til modtagelse"] = (
+    df["Modtag_datetime"] - df["Prvt_datetime"]
+).dt.total_seconds() / 60
+
+df["Modtagelse til analyse"] = (
+    df["Analyse_datetime"] - df["Modtag_datetime"]
+).dt.total_seconds() / 60
+
+df["Analyse til godkendelse"] = (
+    df["Godk_datetime"] - df["Analyse_datetime"]
+).dt.total_seconds() / 60
+
+df["Flowtid_min"] = (
+    df["Godk_datetime"] - df["Prvt_datetime"]
+).dt.total_seconds() / 60
+
+df["Flowtid_timer"] = df["Flowtid_min"] / 60
+
+
+
+df_filtered = df.copy()
+
+
+df_filtered = df_filtered[
+    (df_filtered["Prøvetagning til modtagelse"] >= 1) &
+    (df_filtered["Modtagelse til analyse"] >= 1)
+]
+
+
+# Filtrering
 valgPRVT_STED = st.selectbox(
     "Vælg Prvt.stedgeo",
     options=["Begge", "Tages nu", "Tages på runde"]
 )
 
-valgKVNT_NAVN = st.selectbox(
-    "Vælg Kvnt.navn",
-    options=[
-        "Alle",
-        "Kreatinin;P",
-        "C-reaktivt protein [CRP];P",
-        "Leukocytter;B"
-    ]
-)
-
-alder_min, alder_max = st.slider(
-    "Vælg alder",
-    min_value=0,
-    max_value=120,
-    value=(1, 120),
-    step=1
-)
-
-
-# ---------- FILTRERING ----------
-
-df_filtered = df
-
-if valgAAR == "2025":
-    df_filtered = df_filtered[
-        df_filtered["Prvt.dato"].dt.year == 2025
-    ]
-
-elif valgAAR == "2026":
-    df_filtered = df_filtered[
-        df_filtered["Prvt.dato"].dt.year == 2026
-    ]
-
-
-df_filtered = df_filtered[
-    (df_filtered["Prøvetagning til modtagelse"] >= 1)
-    & (df_filtered["Modtagelse til analyse"] >= 1)
-]
-
-
 if valgPRVT_STED == "Begge":
     df_filtered = df_filtered[
-        df_filtered["Prvt.stedgeo"].isin([
-            "Tages nu",
-            "Tages på runde"
-        ])
+        df_filtered["Prvt.stedgeo"].isin(["Tages nu", "Tages på runde"])
     ]
-
+elif valgPRVT_STED == "Tages nu":
+    df_filtered = df_filtered[df_filtered]
 else:
-    df_filtered = df_filtered[
-        df_filtered["Prvt.stedgeo"] == valgPRVT_STED
-    ]
+    df_filtered = df_filtered[df_filtered["Prvt.stedgeo"] == "Tages på runde"]
 
+
+
+valgKVNT_NAVN = st.selectbox(
+    "Vælg Kvnt.navn",
+    options=["Alle", "Kreatinin;P", "C-reaktivt protein [CRP];P", "Leukocytter;B"]
+)
 
 if valgKVNT_NAVN == "Alle":
     df_filtered = df_filtered[
-        df_filtered["Kvnt.navn"].isin([
-            "Kreatinin;P",
-            "C-reaktivt protein [CRP];P",
-            "Leukocytter;B"
-        ])
+        df_filtered["Kvnt.navn"].isin(["Kreatinin;P", "C-reaktivt protein [CRP];P", "Leukocytter;B"])
     ]
+elif valgKVNT_NAVN == "Kreatinin;P":
+    df_filtered = df_filtered[df_filtered["Kvnt.navn"] == "Kreatinin;P"]
+elif valgKVNT_NAVN == "C-reaktivt protein [CRP];P":
+    df_filtered = df_filtered[df_filtered["Kvnt.navn"] == "C-reaktivt protein [CRP];P"]
+elif valgKVNT_NAVN == "Leukocytter;B":
+    df_filtered = df_filtered[df_filtered["Kvnt.navn"] == "Leukocytter;B"]
 
-else:
-    df_filtered = df_filtered[
-        df_filtered["Kvnt.navn"] == valgKVNT_NAVN
-    ]
 
 
 df_filtered = df_filtered.dropna(
     subset=[
-        "Pl.prvt_datetime",
-        "Prvt_datetime",
-        "Modtag_datetime",
-        "Analyse_datetime",
-        "Godk_datetime"
+        "Pl.prvt_datetime", "Prvt_datetime", "Modtag_datetime",
+        "Analyse_datetime", "Godk_datetime"
     ]
 )
 
+#filter extremer vaek for flowtid
+n = 20
 
 lower = df_filtered["Flowtid_timer"].quantile(0.15)
 upper = df_filtered["Flowtid_timer"].quantile(0.85)
 
 df_filtered = df_filtered[
-    (df_filtered["Flowtid_timer"] >= lower)
-    & (df_filtered["Flowtid_timer"] <= upper)
+    (df_filtered["Flowtid_timer"] >= lower) &
+    (df_filtered["Flowtid_timer"] <= upper)
 ]
 
+
+
+
+alder_min, alder_max= st.slider("Vælg alder", min_value=0, max_value=120, value=(1, 120), step=1)
 
 df_filtered = df_filtered[
     df_filtered["Alder"].between(alder_min, alder_max)
@@ -219,9 +165,7 @@ df_filtered = df_filtered[
 
 st.dataframe(df_filtered)
 
-
-# ---------- ANTAL ANALYSER PER UGEDAG ----------
-
+# Antal analyser per ugedag
 st.write("Antal analyser per ugedag")
 
 ugedags_raekkefoelge = [
@@ -235,23 +179,34 @@ sorteret_counts = (
     .reindex(ugedags_raekkefoelge, fill_value=0)
 )
 
-st.bar_chart(
-    sorteret_counts,
-    use_container_width=True,
-    sort=False
-)
+st.bar_chart(sorteret_counts, use_container_width=True, sort=False)
 
 
-# ---------- PLANLAGT PRØVETAGNING ----------
 
-st.write("Planlagt prøvetagning fordelt på døgnet")
 
+
+
+# List of interval labels
 time_intervals = [
     "00-01", "01-02", "02-03", "03-04", "04-05", "05-06",
     "06-07", "07-08", "08-09", "09-10", "10-11", "11-12",
     "12-13", "13-14", "14-15", "15-16", "16-17", "17-18",
     "18-19", "19-20", "20-21", "21-22", "22-23", "23-24"
 ]
+
+hour_bins = list(range(25))
+
+#Planlagt prøvetagning fordelt på døgnet
+st.write("Planlagt prøvetagning fordelt på døgnet")
+
+hours = df_filtered["Pl.prvt.kl"].dt.total_seconds() // 3600
+
+df_filtered["Pl.prvt.kl.interval"] = pd.cut(
+    hours,
+    bins=hour_bins,
+    labels=time_intervals,
+    right=False
+)
 
 interval_counts = (
     df_filtered["Pl.prvt.kl.interval"]
@@ -262,17 +217,21 @@ interval_counts = (
 
 interval_counts.columns = ["Tidsinterval", "Antal"]
 
-st.bar_chart(
-    interval_counts,
-    x="Tidsinterval",
-    y="Antal",
-    use_container_width=True
-)
 
+st.bar_chart(interval_counts, x="Tidsinterval", y="Antal", use_container_width=True)
 
-# ---------- PRØVETAGNING ----------
-
+#Prøvetagning fordelt på døgnet
 st.write("Prøvetagning fordelt på døgnet")
+
+
+hours_2 = df_filtered["Prvt.kl"].dt.total_seconds() // 3600
+
+df_filtered["Prvt.kl.interval"] = pd.cut(
+    hours_2,
+    bins=hour_bins,
+    labels=time_intervals,
+    right=False
+)
 
 interval_counts_2 = (
     df_filtered["Prvt.kl.interval"]
@@ -283,19 +242,13 @@ interval_counts_2 = (
 
 interval_counts_2.columns = ["Tidsinterval", "Antal"]
 
-st.bar_chart(
-    interval_counts_2,
-    x="Tidsinterval",
-    y="Antal",
-    use_container_width=True
-)
+
+st.bar_chart(interval_counts_2, x="Tidsinterval", y="Antal", use_container_width=True)
 
 
-# ---------- NORMALFORDELING: PRØVETAGNING TIL MODTAGELSE ----------
 
-st.write(
-    "Normalfordelingsplot af Tids difference fra prøvetagning til modtagelse"
-)
+# Normalfordeling: prøvetagning -> modtagelse
+st.write("Normalfordelingsplot af Tids difference fra prøvetagning til modtagelse")
 
 mu1 = df_filtered["Prøvetagning til modtagelse"].mean()
 std1 = df_filtered["Prøvetagning til modtagelse"].std()
@@ -322,11 +275,8 @@ ax.grid(axis="y", linestyle="--", alpha=0.7)
 st.pyplot(fig)
 
 
-# ---------- NORMALFORDELING: MODTAGELSE TIL ANALYSE ----------
-
-st.write(
-    "Normalfordelingsplot af Tids difference fra Modtagelse til Analyse"
-)
+# Normalfordeling: modtagelse af prøve -> analyse påbegyndt
+st.write("Normalfordelingsplot af Tids difference fra Modtagelse til Analyse")
 
 mu2 = df_filtered["Modtagelse til analyse"].mean()
 std2 = df_filtered["Modtagelse til analyse"].std()
@@ -353,8 +303,10 @@ ax2.grid(axis="y", linestyle="--", alpha=0.7)
 st.pyplot(fig2)
 
 
-# ---------- GENNEMSNITLIG TID PR. DELTRIN ----------
 
+
+
+# Gennemsnitlig tid pr. deltrin
 st.subheader("Gennemsnitlig tid pr. deltrin")
 
 trin_cols = [
@@ -381,11 +333,12 @@ ax_steps.grid(axis="x", linestyle="--", alpha=0.5)
 st.pyplot(fig_steps)
 
 
-# ---------- FULD FORLØB ----------
 
+# Fuld forløb
 st.subheader("Fuld forløb. tid Prøvetagning til godkendelse")
 
 flowtid = df_filtered["Flowtid_timer"].dropna()
+
 
 fig3, ax3 = plt.subplots()
 
@@ -404,9 +357,9 @@ ax3.grid(axis="y", linestyle="--", alpha=0.5)
 st.pyplot(fig3)
 
 
-# ---------- INTERESSENTANALYSE ----------
 
-st.title("Interessentanalyse – AKA")
+import altair as alt
+
 
 DATA = [
     {
@@ -438,8 +391,7 @@ DATA = [
     {
         "Interessent": "Sygeplejersker på AKA",
         "Rolle i projektet": (
-            "Udfører prøvetagning og patientkoordinering; "
-            "kender daglig praksis"
+            "Udfører prøvetagning og patientkoordinering; kender daglig praksis"
         ),
         "Indflydelse": 4,
         "Interesse": 5,
@@ -484,7 +436,7 @@ DATA = [
         "Interesse": 5,
         "Prioritet": "Mellem",
         "Håndtering": (
-            "Repræsenteres gennem anonymiserede tidsdata og observationer; "
+            "Representeres gennem anonymiserede tidsdata og observationer; "
             "ingen direkte belastende inddragelse"
         ),
     },
@@ -504,15 +456,13 @@ DATA = [
     {
         "Interessent": "Laboratorieledelse",
         "Rolle i projektet": (
-            "Ansvarlig for kapacitet, bemanding og kvalitet "
-            "i analyseenheden"
+            "Ansvarlig for kapacitet, bemanding og kvalitet i analyseenheden"
         ),
         "Indflydelse": 4,
         "Interesse": 4,
         "Prioritet": "Høj",
         "Håndtering": (
-            "Samarbejde gennem overbioanalytiker; "
-            "informeres om anbefalinger"
+            "Samarbejde gennem overbioanalytiker; informeres om anbefalinger"
         ),
     },
     {
@@ -524,11 +474,12 @@ DATA = [
         "Interesse": 2,
         "Prioritet": "Mellem",
         "Håndtering": (
-            "Kun kontakt ved dataproblemer eller behov "
-            "for ny dataudtrækning"
+            "Kun kontakt ved dataproblemer eller behov for ny dataudtrækning"
         ),
     },
 ]
+
+st.title("Interessentanalyse – AKA")
 
 
 st.subheader("Interessenttabel")
@@ -541,13 +492,10 @@ edited = st.data_editor(
     height=460,
     column_config={
         "Interessent": st.column_config.TextColumn(
-            "Interessent",
-            width="medium",
-            required=True
+            "Interessent", width="medium", required=True
         ),
         "Rolle i projektet": st.column_config.TextColumn(
-            "Rolle i projektet",
-            width="large"
+            "Rolle i projektet", width="large"
         ),
         "Indflydelse": st.column_config.NumberColumn(
             "Indflydelse (1–5)",
@@ -569,8 +517,7 @@ edited = st.data_editor(
             required=True,
         ),
         "Håndtering": st.column_config.TextColumn(
-            "Håndtering",
-            width="large"
+            "Håndtering", width="large"
         ),
     },
 )
@@ -588,21 +535,16 @@ filtered = edited[
     edited["Prioritet"].isin(selected_priorities)
 ].copy()
 
-
 col1, col2, col3 = st.columns(3)
-
 col1.metric("Interessenter i visningen", len(filtered))
-
 col2.metric(
     "Meget høj prioritet",
     int(filtered["Prioritet"].eq("Meget høj").sum()),
 )
-
 col3.metric(
     "Høj prioritet",
     int(filtered["Prioritet"].eq("Høj").sum()),
 )
-
 
 st.subheader("Indflydelse–interesse-matrix")
 
@@ -612,25 +554,22 @@ st.caption(
     "Interessenter med samme koordinater samles i ét punkt."
 )
 
-
 if filtered.empty:
     st.info("Ingen interessenter matcher det valgte filter.")
-
 else:
+      # Give each stakeholder a separate label at their shared coordinates.
     plot_data = filtered.copy()
 
     plot_data["GroupSize"] = (
-        plot_data
-        .groupby(["Interesse", "Indflydelse"])["Interessent"]
+        plot_data.groupby(["Interesse", "Indflydelse"])["Interessent"]
         .transform("size")
     )
 
     plot_data["LabelIndex"] = (
-        plot_data
-        .groupby(["Interesse", "Indflydelse"])
-        .cumcount()
+        plot_data.groupby(["Interesse", "Indflydelse"]).cumcount()
     )
 
+    # Centre the stack of labels around the actual score.
     plot_data["LabelY"] = (
         plot_data["Indflydelse"]
         + (
@@ -658,9 +597,7 @@ else:
         },
     ])
 
-    background = alt.Chart(quadrants).mark_rect(
-        opacity=0.65
-    ).encode(
+    background = alt.Chart(quadrants).mark_rect(opacity=0.65).encode(
         x=alt.X(
             "x1:Q",
             title="Interesse",
@@ -700,7 +637,7 @@ else:
     chart = (background + labels).properties(height=550)
 
     st.altair_chart(chart, use_container_width=True)
-
+    
     st.caption(
         "Tallet i hvert punkt viser antal interessenter. "
         "Hold musen over punktet for at se navnene."
