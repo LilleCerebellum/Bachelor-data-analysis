@@ -246,8 +246,6 @@ interval_counts_2.columns = ["Tidsinterval", "Antal"]
 st.bar_chart(interval_counts_2, x="Tidsinterval", y="Antal", use_container_width=True)
 
 
-st.bar_chart(df_filtered["Prvt.kl"].dt.total_seconds() / 3600, use_container_width=True)
-
 
 # Normalfordeling: prøvetagning -> modtagelse
 st.write("Normalfordelingsplot af Tids difference fra prøvetagning til modtagelse")
