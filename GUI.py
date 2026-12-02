@@ -256,9 +256,6 @@ brug_trim = st.checkbox(
 )
 df_nt = df_filtered if brug_trim else df_foer_trim
 
-maal_min = st.number_input(
-    "Måltid (minutter)", min_value=15, max_value=480, value=60, step=5
-)
 
 
 def vis_noegletal(titel, kolonne):
@@ -308,13 +305,11 @@ maaned = (
     maaned_df.groupby("Måned")
     .agg(
         Aktuel_median=("FlowtidAktuelt_min", "median"),
-        Aktuel_P90=("FlowtidAktuelt_min", lambda s: s.quantile(0.9)),
         Planlagt_median=("FlowtidPlanlagt_min", "median"),
-        Planlagt_P90=("FlowtidPlanlagt_min", lambda s: s.quantile(0.9)),
         Antal=("FlowtidAktuelt_min", "count"),
     )
     .reset_index()
-    .melt("Måned", ["Aktuel_median", "Aktuel_P90", "Planlagt_median", "Planlagt_P90"],
+    .melt("Måned", ["Aktuel_median", "Planlagt_median"],
           var_name="Serie", value_name="Minutter")
 )
 
@@ -494,7 +489,7 @@ st.pyplot(fig_steps)
 
 st.subheader("Fuld forløb. tid Prøvetagning til godkendelse")
 
-flowtid = df_filtered["Flowtid_timer"].dropna()
+flowtid = df_filtered["FlowtidAktuelt_timer"].dropna()
 
 fig3, ax3 = plt.subplots()
 
