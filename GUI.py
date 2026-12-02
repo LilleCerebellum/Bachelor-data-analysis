@@ -508,6 +508,27 @@ ax3.grid(axis="y", linestyle="--", alpha=0.5)
 st.pyplot(fig3)
 
 
+st.subheader("Fuld forløb. tid Planlagt Prøvetagning til godkendelse")
+
+flowtid = df_filtered["FlowtidPlanlagt_timer"].dropna()
+
+fig4, ax4 = plt.subplots()
+
+ax4.hist(
+    flowtid,
+    bins=20,
+    color="steelblue",
+    edgecolor="white"
+)
+
+ax4.set_xlabel("Tid fra prøvetagning til godkendelse (timer)")
+ax4.set_ylabel("Antal prøver")
+ax4.set_title("Fordeling af Flowtid")
+ax4.grid(axis="y", linestyle="--", alpha=0.5)
+
+st.pyplot(fig4)
+
+
 # ---------- INTERESSENTANALYSE ----------
 
 st.title("Interessentanalyse – AKA")
