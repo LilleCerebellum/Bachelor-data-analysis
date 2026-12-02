@@ -80,11 +80,17 @@ def load_and_prepare():
         df["Godk_datetime"] - df["Analyse_datetime"]
     ).dt.total_seconds() / 60
 
-    df["Flowtid_min"] = (
+    df["FlowtidAktuelt_min"] = (
         df["Godk_datetime"] - df["Prvt_datetime"]
     ).dt.total_seconds() / 60
 
-    df["Flowtid_timer"] = df["Flowtid_min"] / 60
+    df["FlowtidAktuelt_timer"] = df["FlowtidAktuelt_min"] / 60
+
+    df["FlowtidPlanlagt_min"] = (
+        df["Godk_datetime"] - df["Pl.prvt_datetime"]
+    ).dt.total_seconds() / 60
+
+    df["FlowtidPlanlagt_timer"] = df["FlowtidPlanlagt_min"] / 60
 
     time_intervals = [
         "00-01", "01-02", "02-03", "03-04", "04-05", "05-06",
@@ -206,14 +212,27 @@ df_filtered = df_filtered.dropna(
     ]
 )
 
+df_foer_trim = df_filtered.copy()
 
-lower = df_filtered["Flowtid_timer"].quantile(0.15)
-upper = df_filtered["Flowtid_timer"].quantile(0.85)
+
+lower = df_filtered["FlowtidAktuelt_timer"].quantile(0.15)
+upper = df_filtered["FlowtidAktuelt_timer"].quantile(0.85)
 
 df_filtered = df_filtered[
-    (df_filtered["Flowtid_timer"] >= lower)
-    & (df_filtered["Flowtid_timer"] <= upper)
+    (df_filtered["FlowtidAktuelt_timer"] >= lower)
+    & (df_filtered["FlowtidAktuelt_timer"] <= upper)
 ]
+
+
+
+lowerPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.15)
+upperPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.85)
+
+df_filtered = df_filtered[
+    (df_filtered["FlowtidPlanlagt_timer"] >= lowerPlan)
+    & (df_filtered["FlowtidPlanlagt_timer"] <= upperPlan)
+]
+
 
 
 df_filtered = df_filtered[
@@ -222,6 +241,65 @@ df_filtered = df_filtered[
 
 
 st.dataframe(df_filtered)
+
+# nøgletal for flowtid
+st.subheader("Nøgletal for flowtid")
+
+brug_trim = st.checkbox(
+    "Brug data trimmet til 15.–85. percentil",
+    value=False,
+    help=(
+        "Trimningen fjerner 30 % af prøverne (de hurtigste og de langsomste). "
+        "Det gør P90/P95 og gennemsnit mindre retvisende, så som standard "
+        "vises nøgletal på data før trimning."
+    ),
+)
+df_nt = df_filtered if brug_trim else df_foer_trim
+
+maal_min = st.number_input(
+    "Måltid (minutter)", min_value=15, max_value=480, value=60, step=5
+)
+
+
+def vis_noegletal(titel, kolonne):
+    s = df_nt[kolonne].dropna()
+    s = s[s >= 0]
+
+    st.markdown(f"**{titel}**")
+    if s.empty:
+        st.info("Ingen data med de valgte filtre.")
+        return
+
+    r1 = st.columns(4)
+    r1[0].metric("Median", f"{s.median():.0f} min",
+                 help=f"{s.median() / 60:.2f} timer")
+    r1[1].metric("Gennemsnit", f"{s.mean():.0f} min",
+                 help=f"{s.mean() / 60:.2f} timer")
+    r1[2].metric("P90", f"{s.quantile(0.90):.0f} min",
+                 help="90 % af prøverne er godkendt inden for denne tid")
+    r1[3].metric("P95", f"{s.quantile(0.95):.0f} min",
+                 help="95 % af prøverne er godkendt inden for denne tid")
+
+    r2 = st.columns(4)
+    r2[0].metric("Antal prøver", f"{len(s):,}".replace(",", "."))
+    r2[1].metric("Min", f"{s.min():.0f} min")
+    r2[2].metric("Maks", f"{s.max():.0f} min")
+    r2[3].metric(f"Inden for {maal_min} min", f"{(s <= maal_min).mean():.0%}")
+
+
+vis_noegletal("Aktuel flowtid (prøvetagning → godkendelse)", "FlowtidAktuelt_min")
+vis_noegletal("Planlagt flowtid (planlagt prøvetagning → godkendelse)", "FlowtidPlanlagt_min")
+
+# Hvor meget af forskellen skyldes ventetid på selve prøvetagningen?
+vent = df_nt["Planlagt til prøvetagning"].dropna()
+vent = vent[vent >= 0]
+if not vent.empty:
+    st.markdown("**Forsinkelse: planlagt → faktisk prøvetagning**")
+    v = st.columns(3)
+    v[0].metric("Median", f"{vent.median():.0f} min")
+    v[1].metric("Gennemsnit", f"{vent.mean():.0f} min")
+    v[2].metric("P90", f"{vent.quantile(0.90):.0f} min")
+
 
 
 # ---------- ANTAL ANALYSER PER UGEDAG ----------
@@ -245,6 +323,24 @@ st.bar_chart(
     sort=False
 )
 
+st.subheader("Udvikling pr. måned")
+maaned = (
+    long.dropna(subset=["Måned"])
+    .groupby(["Mål", "Måned"])["Minutter"]
+    .agg(Median="median", P90=lambda s: s.quantile(0.9), Antal="count")
+    .reset_index()
+    .melt(["Mål", "Måned", "Antal"], ["Median", "P90"],
+          var_name="Statistik", value_name="Minutter")
+)
+trend = alt.Chart(maaned).mark_line(point=True).encode(
+    x=alt.X("Måned:T", title=None, axis=alt.Axis(format="%b %y")),
+    y=alt.Y("Minutter:Q"),
+    color=alt.Color("Mål:N", scale=farver, legend=alt.Legend(orient="bottom", title=None)),
+    strokeDash="Statistik:N",
+    tooltip=["Mål", alt.Tooltip("Måned:T", format="%b %Y"), "Statistik",
+             alt.Tooltip("Minutter:Q", format=".0f"), "Antal"],
+).properties(height=300)
+st.altair_chart(trend, use_container_width=True)
 
 # ---------- PLANLAGT PRØVETAGNING ----------
 
