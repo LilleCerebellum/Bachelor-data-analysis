@@ -215,8 +215,8 @@ df_filtered = df_filtered.dropna(
 df_foer_trim = df_filtered.copy()
 
 
-lower = df_filtered["FlowtidAktuelt_timer"].quantile(0.10)
-upper = df_filtered["FlowtidAktuelt_timer"].quantile(0.90)
+lower = df_filtered["FlowtidAktuelt_timer"].quantile(0.15)
+upper = df_filtered["FlowtidAktuelt_timer"].quantile(0.85)
 
 df_filtered = df_filtered[
     (df_filtered["FlowtidAktuelt_timer"] >= lower)
@@ -225,8 +225,8 @@ df_filtered = df_filtered[
 
 
 
-lowerPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.10)
-upperPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.90)
+lowerPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.15)
+upperPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.85)
 
 df_filtered = df_filtered[
     (df_filtered["FlowtidPlanlagt_timer"] >= lowerPlan)
@@ -246,7 +246,7 @@ st.dataframe(df_filtered)
 st.subheader("Nøgletal for flowtid")
 
 brug_trim = st.checkbox(
-    "Brug data trimmet til 10.–90. percentil",
+    "Brug data trimmet til 15.–85. percentil",
     value=False,
     help=(
         "Trimningen fjerner 30 % af prøverne (de hurtigste og de langsomste). "
