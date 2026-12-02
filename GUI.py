@@ -280,12 +280,6 @@ def vis_noegletal(titel, kolonne):
     r1[3].metric("P95", f"{s.quantile(0.95):.0f} min",
                  help="95 % af prøverne er godkendt inden for denne tid")
 
-    r2 = st.columns(4)
-    r2[0].metric("Antal prøver", f"{len(s):,}".replace(",", "."))
-    r2[1].metric("Min", f"{s.min():.0f} min")
-    r2[2].metric("Maks", f"{s.max():.0f} min")
-    r2[3].metric(f"Inden for {maal_min} min", f"{(s <= maal_min).mean():.0%}")
-
 
 vis_noegletal("Aktuel flowtid (prøvetagning → godkendelse)", "FlowtidAktuelt_min")
 vis_noegletal("Planlagt flowtid (planlagt prøvetagning → godkendelse)", "FlowtidPlanlagt_min")
@@ -300,6 +294,39 @@ if not vent.empty:
     v[1].metric("Gennemsnit", f"{vent.mean():.0f} min")
     v[2].metric("P90", f"{vent.quantile(0.90):.0f} min")
 
+
+
+
+#Månedlig basis
+st.subheader("Udvikling pr. måned")
+
+maaned_df = df_filtered.assign(
+    Måned=df_filtered["Prvt.dato"].dt.to_period("M").dt.to_timestamp()
+)
+
+maaned = (
+    maaned_df.groupby("Måned")
+    .agg(
+        Aktuel_median=("FlowtidAktuelt_min", "median"),
+        Aktuel_P90=("FlowtidAktuelt_min", lambda s: s.quantile(0.9)),
+        Planlagt_median=("FlowtidPlanlagt_min", "median"),
+        Planlagt_P90=("FlowtidPlanlagt_min", lambda s: s.quantile(0.9)),
+        Antal=("FlowtidAktuelt_min", "count"),
+    )
+    .reset_index()
+    .melt("Måned", ["Aktuel_median", "Aktuel_P90", "Planlagt_median", "Planlagt_P90"],
+          var_name="Serie", value_name="Minutter")
+)
+
+trend = alt.Chart(maaned).mark_line(point=True).encode(
+    x=alt.X("Måned:T", title=None, axis=alt.Axis(format="%b %y")),
+    y=alt.Y("Minutter:Q", title="Minutter"),
+    color=alt.Color("Serie:N", legend=alt.Legend(orient="bottom", title=None)),
+    tooltip=["Serie", alt.Tooltip("Måned:T", format="%b %Y"),
+             alt.Tooltip("Minutter:Q", format=".0f")],
+).properties(height=300)
+
+st.altair_chart(trend, use_container_width=True)
 
 
 # ---------- ANTAL ANALYSER PER UGEDAG ----------
@@ -323,24 +350,6 @@ st.bar_chart(
     sort=False
 )
 
-st.subheader("Udvikling pr. måned")
-maaned = (
-    long.dropna(subset=["Måned"])
-    .groupby(["Mål", "Måned"])["Minutter"]
-    .agg(Median="median", P90=lambda s: s.quantile(0.9), Antal="count")
-    .reset_index()
-    .melt(["Mål", "Måned", "Antal"], ["Median", "P90"],
-          var_name="Statistik", value_name="Minutter")
-)
-trend = alt.Chart(maaned).mark_line(point=True).encode(
-    x=alt.X("Måned:T", title=None, axis=alt.Axis(format="%b %y")),
-    y=alt.Y("Minutter:Q"),
-    color=alt.Color("Mål:N", scale=farver, legend=alt.Legend(orient="bottom", title=None)),
-    strokeDash="Statistik:N",
-    tooltip=["Mål", alt.Tooltip("Måned:T", format="%b %Y"), "Statistik",
-             alt.Tooltip("Minutter:Q", format=".0f"), "Antal"],
-).properties(height=300)
-st.altair_chart(trend, use_container_width=True)
 
 # ---------- PLANLAGT PRØVETAGNING ----------
 
