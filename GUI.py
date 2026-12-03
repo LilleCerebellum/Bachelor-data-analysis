@@ -143,6 +143,21 @@ valgKVNT_NAVN = st.selectbox(
     ]
 )
 
+
+valgUgedag = st.selectbox(
+    "Vælg Ugedag",
+    options=[
+        "Alle",
+        "Mandag",
+        "Tirsdag",
+        "Onsdag",
+        "Torsdag",
+        "Fredag",
+        "Lørdag",
+        "Søndag"
+    ]
+)
+
 alder_min, alder_max = st.slider(
     "Vælg alder",
     min_value=0,
@@ -200,6 +215,26 @@ else:
     df_filtered = df_filtered[
         df_filtered["Kvnt.navn"] == valgKVNT_NAVN
     ]
+
+
+if valgUgedag == "Alle":
+    df_filtered = df_filtered[
+        df_filtered["UgedagPrvt"].isin([
+        "Mandag",
+        "Tirsdag",
+        "Onsdag",
+        "Torsdag",
+        "Fredag",
+        "Lørdag",
+        "Søndag"
+        ])
+    ]
+
+else:
+    df_filtered = df_filtered[
+        df_filtered["UgedagPrvt"] == valgUgedag
+    ]
+
 
 
 df_filtered = df_filtered.dropna(
