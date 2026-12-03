@@ -220,13 +220,13 @@ else:
 if valgUgedag == "Alle":
     df_filtered = df_filtered[
         df_filtered["UgedagPrvt"].isin([
-        "Mandag",
-        "Tirsdag",
-        "Onsdag",
-        "Torsdag",
-        "Fredag",
-        "Lørdag",
-        "Søndag"
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
         ])
     ]
 
