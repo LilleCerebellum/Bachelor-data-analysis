@@ -139,7 +139,8 @@ valgKVNT_NAVN = st.selectbox(
         "Alle",
         "Kreatinin;P",
         "C-reaktivt protein [CRP];P",
-        "Leukocytter;B"
+        "Leukocytter;B",
+        "Fibrin D-Dimer;P"
     ]
 )
 
@@ -207,7 +208,8 @@ if valgKVNT_NAVN == "Alle":
         df_filtered["Kvnt.navn"].isin([
             "Kreatinin;P",
             "C-reaktivt protein [CRP];P",
-            "Leukocytter;B"
+            "Leukocytter;B",
+            "Fibrin D-Dimer;P"
         ])
     ]
 
@@ -281,10 +283,10 @@ st.dataframe(df_filtered)
 st.subheader("Nøgletal for flowtid")
 
 brug_trim = st.checkbox(
-    "Brug data trimmet til 15.–85. percentil",
+    "Brug data trimmet til 5.–95. percentil",
     value=False,
     help=(
-        "Trimningen fjerner 30 % af prøverne (de hurtigste og de langsomste). "
+        "Trimningen fjerner 10 % af prøverne (de hurtigste og de langsomste). "
         "Det gør P90/P95 og gennemsnit mindre retvisende, så som standard "
         "vises nøgletal på data før trimning."
     ),
