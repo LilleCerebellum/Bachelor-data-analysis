@@ -260,8 +260,8 @@ df_filtered = df_filtered[
 
 
 
-lowerPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.15)
-upperPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.85)
+lowerPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.05)
+upperPlan = df_filtered["FlowtidPlanlagt_timer"].quantile(0.95)
 
 df_filtered = df_filtered[
     (df_filtered["FlowtidPlanlagt_timer"] >= lowerPlan)
