@@ -43,6 +43,13 @@ def _flow(aktiv, elapsed, ests):
     return steps
 
 
+# Optimale estimater (min) mellem trinene – PLACEHOLDERS, erstat med jeres måltider
+OPT = {
+    "SPOS":         [8, 12, 15, 30, 45],
+    "Rundebaseret": [8, 12, 30, 30, 45],
+}
+
+
 def _pt(n, navn, alder, seng, diagnose, triage, ews, bp_type, analyser,
         aktiv, elapsed, ests, bestilt_af="Triagesygeplejerske",
         laege="Vagthavende læge", udsk_til="Hjem"):
@@ -52,14 +59,14 @@ def _pt(n, navn, alder, seng, diagnose, triage, ews, bp_type, analyser,
         "diagnose": diagnose, "triage": triage, "ews": ews,
         "bpType": bp_type, "analyser": analyser,
         "bestiltAf": bestilt_af, "laege": laege, "udskTil": udsk_til,
-        "aktiv": aktiv, "nu": NOW,
+        "aktiv": aktiv, "nu": NOW, "opt": OPT[bp_type],
         "steps": _flow(aktiv, elapsed, ests),
     }
 
 
 PATIENTER = [
     _pt(412, "Hans-Christian Møller", 86, "A04", "Dyspnø, mistanke om lungeemboli",
-        "orange", 2, "SPOS", ["D-dimer", "C-reaktivt protein", "Leukocytter"],
+        "yellow", 2, "SPOS", ["D-dimer", "C-reaktivt protein", "Leukocytter"],
         3, 18, [12, 18, 30, 40, 75], udsk_til="Indlæggelse (medicinsk)"),
     _pt(413, "Karen Skov Lund", 72, "A07", "Abdominalsmerter",
         "yellow", 1, "Rundebaseret", ["C-reaktivt protein", "Leukocytter"],
@@ -71,7 +78,7 @@ PATIENTER = [
         "yellow", 0, "Rundebaseret", ["C-reaktivt protein", "Leukocytter"],
         1, 10, [20, 25, 40, 45, 70]),
     _pt(416, "Svend Aage Bruun", 91, "B05", "Fald, hoftesmerter",
-        "orange", 2, "SPOS", ["C-reaktivt protein", "Leukocytter"],
+        "yellow", 2, "SPOS", ["C-reaktivt protein", "Leukocytter"],
         5, 15, [14, 16, 28, 35, 55], udsk_til="Ortopædkirurgisk afdeling"),
     _pt(417, "Ida Kjær", 33, "B09", "Mavesmerter",
         "green", 0, "Rundebaseret", ["C-reaktivt protein", "Leukocytter"],
@@ -86,10 +93,10 @@ PATIENTER = [
         "green", 1, "SPOS", ["C-reaktivt protein", "Leukocytter"],
         4, 40, [15, 15, 30, 35, 50]),
     _pt(421, "Lone Mortensen", 62, "C10", "Benødem, mistanke om DVT",
-        "orange", 1, "SPOS", ["D-dimer", "C-reaktivt protein"],
+        "yellow", 1, "SPOS", ["D-dimer", "C-reaktivt protein"],
         3, 5, [12, 14, 28, 30, 55]),
     _pt(422, "Torben Skaarup", 77, "D02", "KOL-exacerbation",
-        "orange", 3, "Rundebaseret", ["C-reaktivt protein", "Leukocytter"],
+        "red", 3, "Rundebaseret", ["C-reaktivt protein", "Leukocytter"],
         1, 25, [20, 30, 40, 45, 80], udsk_til="Indlæggelse (lungemedicinsk)"),
     _pt(423, "Susanne Rask", 29, "D04", "Feber",
         "green", 0, "SPOS", ["C-reaktivt protein", "Leukocytter"],
@@ -282,6 +289,53 @@ function infoHTML(p,r,i){
   rows.forEach(function(x){h+='<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>'});
   return h+'</dl>';
 }
+
+// ---------- Optimalt flow ----------
+function optTimes(p){
+  var t=[p.steps[0].s];
+  for(var i=0;i<5;i++) t.push(t[i]+p.opt[i]);
+  return t;
+}
+function renderOpt(p,W){
+  var r=resolve(p), ot=optTimes(p), TEAL='#14b8a6';
+  var R=24, padX=56, y=84, H=204, minGap=2*R+34, avail=W-2*padX-24;
+  var ests=p.opt.map(function(e){return Math.max(1,e)});
+  var sum=ests.reduce(function(a,b){return a+b},0);
+  var extra=Math.max(0,avail-5*minGap);
+  var xs=[padX];
+  for(var i=0;i<5;i++) xs.push(xs[i]+minGap+extra*ests[i]/sum);
+
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+
+          '" style="display:block;max-width:100%;font-family:system-ui,Segoe UI,Arial,sans-serif">';
+  svg+='<defs><marker id="aho" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto">'+
+       '<path d="M0,0 L10,5 L0,10 z" fill="'+TEAL+'"/></marker></defs>';
+  svg+='<line x1="6" y1="'+y+'" x2="'+(W-8)+'" y2="'+y+'" stroke="'+TEAL+'" stroke-width="4" marker-end="url(#aho)"/>';
+  for(var g=0;g<5;g++){
+    svg+='<text x="'+((xs[g]+xs[g+1])/2)+'" y="'+(y-R+2)+'" text-anchor="middle" font-size="12" fill="#8aa0c0">~'+p.opt[g]+' min</text>';
+  }
+  r.forEach(function(s,i){
+    var x=xs[i], lines=STEPS[i].l;
+    svg+='<circle cx="'+x+'" cy="'+y+'" r="'+R+'" fill="#0f1a2e" stroke="'+TEAL+'" stroke-width="3"/>';
+    svg+='<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="16" font-weight="700" fill="#5eead4">'+(i+1)+'</text>';
+    lines.forEach(function(t,j){
+      svg+='<text x="'+x+'" y="'+(y+R+22+j*15)+'" text-anchor="middle" font-size="13" font-weight="600" fill="#e6edf7">'+t+'</text>';
+    });
+    var ty=y+R+22+lines.length*15+4;
+    svg+='<text x="'+x+'" y="'+ty+'" text-anchor="middle" font-size="12" fill="#8aa0c0">'+fmt(ot[i])+'</text>';
+    var d=Math.round(s.s-ot[i]);
+    var txt=d===0?'til tiden':((d>0?'+':'−')+Math.abs(d)+' min');
+    svg+='<text x="'+x+'" y="'+(ty+16)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+
+         (d>0?'#ef6b73':'#2fbf71')+'">'+(s.expS&&d!==0?'~':'')+txt+'</text>';
+  });
+  return svg+'</svg>';
+}
+function optSummary(p){
+  var r=resolve(p), o=optTimes(p)[5], a=r[5].s, d=Math.round(a-o);
+  var c=d>0?'#ef6b73':'#2fbf71';
+  return 'Optimal udskrivelse kl. <b>'+fmt(o)+'</b> · aktuelt forløb forventes kl. <b>'+fmt(a)+'</b> ('+
+         '<b style="color:'+c+'">'+(d>0?'+':(d<0?'−':'±'))+Math.abs(d)+' min</b>). '+
+         'Afvigelserne under hvert trin viser aktuelt tidspunkt i forhold til optimalt.';
+}
 </script>
 
 <script>
@@ -294,7 +348,7 @@ var DATA=__DATA__;
   document.head.appendChild(s);
 })();
 
-var TRI={red:'#e5484d',orange:'#f5a524',yellow:'#f2d94e',green:'#3fb950'};
+var TRI={red:'#e5484d',yellow:'#f2d94e',green:'#3fb950'};
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
 // ---------- Tavle ----------
@@ -351,23 +405,50 @@ var POPCSS='body{margin:0;padding:22px 26px;background:#0b1220;color:#e6edf7;fon
  'h1{margin:2px 0 0;font-size:24px}.meta{color:#9fb3d1;text-align:right}'+
  '.cap{color:#7d8fae;font-size:12px;margin:2px 0 6px}'+
  '#flow{overflow-x:auto;padding-top:6px}'+
- '.info{margin-top:14px;background:#111c31;border:1px solid #2b3d62;border-radius:10px;padding:14px 18px;min-height:120px}'+
+ '.info{display:none;margin-top:14px;background:#111c31;border:1px solid #2b3d62;border-radius:10px;padding:14px 18px}'+
+ '.osec{margin-top:18px;border-top:1px solid #26334d;padding-top:12px}'+
+ '.ohd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}'+
+ '.otl{font-weight:700;color:#5eead4;font-size:15px}'+
+ '.optbtn{display:inline-flex;align-items:center;gap:8px;background:#111c31;color:#e6edf7;border:1px solid #2b3d62;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}'+
+ '.optbtn:hover{border-color:#5eead4}'+
+ '.optbtn .ck{width:18px;height:18px;border-radius:4px;border:2px solid #5eead4;color:transparent;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}'+
+ '.optbtn.on .ck{background:#14b8a6;color:#04201c}'+
+ '#optbox{overflow-x:auto}.osum{margin-top:6px;color:#9fb3d1}'+
  '.ttl{font-size:16px;font-weight:700;margin-bottom:8px}'+
  'dl{display:grid;grid-template-columns:230px 1fr;gap:6px 14px;margin:0}'+
  'dt{color:#8aa0c0}dd{margin:0;font-weight:600}';
 
 function initPopup(){
-  var sel=P.aktiv;
+  var sel=null, optOn=false;
   var W=Math.min(980,document.documentElement.clientWidth-52);
   var flow=document.getElementById('flow'), box=document.getElementById('info');
-  function show(){ box.innerHTML=infoHTML(P,resolve(P),sel); }
+  var optBox=document.getElementById('optbox'), btn=document.getElementById('optbtn');
+  var lbl=document.getElementById('optlbl');
+
+  function show(){
+    if(sel==null){ box.style.display='none'; box.innerHTML=''; return; }
+    box.style.display='block';
+    box.innerHTML=infoHTML(P,resolve(P),sel);
+  }
   function draw(){
     flow.innerHTML=renderFlow(P,W,false,sel);
     flow.querySelectorAll('.node').forEach(function(g){
-      g.addEventListener('click',function(){ sel=+g.getAttribute('data-i'); draw(); show(); });
+      g.addEventListener('click',function(){
+        var i=+g.getAttribute('data-i');
+        sel=(sel===i)?null:i;
+        draw(); show();
+      });
     });
   }
-  draw(); show();
+  function drawOpt(){
+    lbl.textContent=optOn?'Skjul optimalt flow':'Vis optimalt flow';
+    btn.classList.toggle('on',optOn);
+    btn.setAttribute('aria-pressed',optOn?'true':'false');
+    if(!optOn){ optBox.innerHTML=''; return; }
+    optBox.innerHTML=renderOpt(P,W)+'<div class="osum">'+optSummary(P)+'</div>';
+  }
+  btn.addEventListener('click',function(){ optOn=!optOn; drawOpt(); });
+  draw(); show(); drawOpt();
 }
 
 function buildDoc(p){
@@ -376,8 +457,11 @@ function buildDoc(p){
     '<div class="hd"><div><div class="id">Patient-ID: '+p.id+'</div>'+
     '<h1>'+esc(p.navn)+', '+p.alder+' år</h1></div>'+
     '<div class="meta">'+esc(p.diagnose)+'<br>Seng '+p.seng+'</div></div>'+
-    '<div class="cap">Liveflow – afstanden mellem trinene afspejler estimeret tid til næste trin. Klik på en cirkel for detaljer.</div>'+
+    '<div class="cap">Liveflow – afstanden mellem trinene afspejler estimeret tid til næste trin. Klik på et trin for information (klik igen for at skjule).</div>'+
     '<div id="flow"></div><div id="info" class="info"></div>'+
+    '<div class="osec"><div class="ohd"><span class="otl">Optimalt flow</span>'+
+    '<button id="optbtn" class="optbtn" aria-pressed="false"><span class="ck">✓</span><span id="optlbl">Vis optimalt flow</span></button></div>'+
+    '<div id="optbox"></div></div>'+
     '<script>'+document.getElementById('lib').textContent+
     '\nvar P='+JSON.stringify(p)+';\n('+initPopup.toString()+')();<\/script>'+
     '</body></html>';
