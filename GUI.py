@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 from scipy.stats import norm
 import altair as alt
 import streamlit as st
+from flowit_mockup import vis_flowit_mockup
 
 
 st.set_page_config(layout="centered")
@@ -878,3 +879,8 @@ else:
                 f"Prioritet: {row['Prioritet']}"
             )
             st.write("Håndtering:", row["Håndtering"])
+            
+            
+            
+st.title("FlowIT – mockup")
+vis_flowit_mockup()
