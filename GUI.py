@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from scipy.stats import norm
 import altair as alt
 import streamlit as st
-from flowit_mockup import vis_flowit_mockup
+from flowitMockup import vis_flowit_mockup
 
 
 st.set_page_config(layout="centered")
