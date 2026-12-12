@@ -433,32 +433,34 @@ st.bar_chart(
 )
 
 
-# ---------- BESTILLINGER PER TIME ----------
+# ---------- UNIKE RKV-NUMRE PER DAG ----------
 
-st.write("Antal bestillinger fordelt på døgnet")
+st.write("Antal patienter/bestillinger pr. dag")
 
-antal_unikke_bestillinger_doeget = df_filtered["Rkv.nr."].nunique()
-
-st.metric(
-    "Unikke bestillinger i døgnet",
-    antal_unikke_bestillinger_doeget,
+df_unikke_rkv = (
+    df_filtered
+    .dropna(subset=["Prvt.dato", "Rkv.nr."])
+    .drop_duplicates(subset=["Rkv.nr."])
 )
 
-bestillinger_per_time = (
-    df_filtered
-    .dropna(subset=["Prvt.kl.interval", "Rkv.nr."])
-    .groupby("Prvt.kl.interval", observed=True)
-    .agg(Bestillinger=("Rkv.nr.", "nunique"))
-    .reindex(time_intervals, fill_value=0)
+rkv_pr_dag = (
+    df_unikke_rkv
+    .groupby("Prvt.dato", observed=True)
+    .agg(Antal=("Rkv.nr.", "nunique"))
     .reset_index()
 )
 
-bestillinger_per_time.columns = ["Tidsinterval", "Antal bestillinger"]
+rkv_pr_dag.columns = ["Dato", "Antal"]
+
+st.metric(
+    "Gennemsnitligt antal patienter/bestillinger pr. dag",
+    f"{rkv_pr_dag['Antal'].mean():.1f}",
+)
 
 st.bar_chart(
-    bestillinger_per_time,
-    x="Tidsinterval",
-    y="Antal bestillinger",
+    rkv_pr_dag,
+    x="Dato",
+    y="Antal",
     use_container_width=True
 )
 
