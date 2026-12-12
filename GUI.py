@@ -433,32 +433,32 @@ st.bar_chart(
 )
 
 
-# ---------- PATIENTER OG BESTILLINGER PER TIME ----------
+# ---------- BESTILLINGER PER TIME ----------
 
-st.write("Patienter og bestillinger fordelt på døgnet")
+st.write("Antal bestillinger fordelt på døgnet")
 
-patient_bestilling_per_time = (
+antal_unikke_bestillinger_doeget = df_filtered["Rkv.nr."].nunique()
+
+st.metric(
+    "Unikke bestillinger i døgnet",
+    antal_unikke_bestillinger_doeget,
+)
+
+bestillinger_per_time = (
     df_filtered
-    .dropna(subset=["Prvt.kl.interval"])
+    .dropna(subset=["Prvt.kl.interval", "Rkv.nr."])
     .groupby("Prvt.kl.interval", observed=True)
-    .agg(
-        Patienter=("PMB-nr.", "nunique"),
-        Bestillinger=("Rkv.nr.", "nunique"),
-    )
+    .agg(Bestillinger=("Rkv.nr.", "nunique"))
     .reindex(time_intervals, fill_value=0)
     .reset_index()
 )
 
-patient_bestilling_per_time.columns = [
-    "Tidsinterval",
-    "Patienter",
-    "Bestillinger",
-]
+bestillinger_per_time.columns = ["Tidsinterval", "Antal bestillinger"]
 
 st.bar_chart(
-    patient_bestilling_per_time,
+    bestillinger_per_time,
     x="Tidsinterval",
-    y=["Patienter", "Bestillinger"],
+    y="Antal bestillinger",
     use_container_width=True
 )
 
