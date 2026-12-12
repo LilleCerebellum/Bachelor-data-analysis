@@ -433,6 +433,36 @@ st.bar_chart(
 )
 
 
+# ---------- PATIENTER OG BESTILLINGER PER TIME ----------
+
+st.write("Patienter og bestillinger fordelt på døgnet")
+
+patient_bestilling_per_time = (
+    df_filtered
+    .dropna(subset=["Prvt.kl.interval"])
+    .groupby("Prvt.kl.interval", observed=True)
+    .agg(
+        Patienter=("PMB-nr.", "nunique"),
+        Bestillinger=("Rkv.nr.", "nunique"),
+    )
+    .reindex(time_intervals, fill_value=0)
+    .reset_index()
+)
+
+patient_bestilling_per_time.columns = [
+    "Tidsinterval",
+    "Patienter",
+    "Bestillinger",
+]
+
+st.bar_chart(
+    patient_bestilling_per_time,
+    x="Tidsinterval",
+    y=["Patienter", "Bestillinger"],
+    use_container_width=True
+)
+
+
 # ---------- NORMALFORDELING: PRØVETAGNING TIL MODTAGELSE ----------
 
 st.write(
