@@ -330,6 +330,77 @@ if not vent.empty:
     v[2].metric("P90", f"{vent.quantile(0.90):.0f} min")
 
 
+# =====================================================================
+# Indsæt EFTER nøgletals-blokken (efter vis_noegletal(...)-kaldene).
+# Bruger df_nt, dvs. samme datagrundlag som nøgletallene
+# (trimmet eller ikke trimmet efter dit afkrydsningsfelt).
+# =====================================================================
+
+# Hvilken kolonne i data hører til hvilket trin i skemaet?
+# Rediger her, hvis I vil have en anden afgrænsning.
+TRIN_TABEL = {
+    "Blodprøvetagning": "Planlagt til prøvetagning",       # planlagt -> faktisk prøvetagning
+    "Transport af prøven": "Prøvetagning til modtagelse",  # prøvetagning -> modtaget i lab
+    "Analysetid": "Modtagelse til analyse",                # modtaget -> analyse
+    "Blodprøvesvar": "Analyse til godkendelse",            # analyse -> godkendt svar
+}
+
+st.subheader("Tid pr. trin")
+
+medregn_neg = st.checkbox(
+    "Medregn negative tider",
+    value=False,
+    help=(
+        "Negative tider opstår, når en opgave er udført før det planlagte "
+        "tidspunkt. Som standard udelades de, da en negativ varighed ikke "
+        "siger noget om, hvor lang tid trinnet tager."
+    ),
+)
+
+samlet = {}      # cellerne i skemaet: "min / median / maks"
+antal = {}       # antal observationer pr. trin
+detaljer = []    # separate tal til udvidelsen
+
+for trin, kolonne in TRIN_TABEL.items():
+    s = df_nt[kolonne].dropna()
+    if not medregn_neg:
+        s = s[s >= 0]
+
+    if s.empty:
+        samlet[trin] = "–"
+        antal[trin] = "0"
+        continue
+
+    samlet[trin] = f"{s.min():.0f} / {s.median():.0f} / {s.max():.0f}"
+    antal[trin] = f"{len(s):,}".replace(",", ".")
+    detaljer.append({
+        "Trin": trin,
+        "Min": s.min(),
+        "Median": s.median(),
+        "P95": s.quantile(0.95),
+        "Maks": s.max(),
+        "Antal": len(s),
+    })
+
+skema = pd.DataFrame(
+    [samlet, antal],
+    index=["SP i tid (min / median / maks, minutter)", "Antal observationer"],
+)
+st.table(skema)
+
+with st.expander("Vis som separate tal (kan kopieres til rapporten)"):
+    if detaljer:
+        st.dataframe(
+            pd.DataFrame(detaljer).set_index("Trin").round(1),
+            use_container_width=True,
+        )
+    st.caption(
+        "Maks er følsom over for ekstreme værdier. P95 er et mere robust "
+        "udtryk for en 'lang' tid. Hvis data er trimmet til 15.–85. "
+        "percentil, er min og maks de trimmede grænser og ikke de reelle "
+        "yderpunkter."
+    )
+
 
 
 #Månedlig basis
