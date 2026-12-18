@@ -330,77 +330,25 @@ if not vent.empty:
     v[2].metric("P90", f"{vent.quantile(0.90):.0f} min")
 
 
-# =====================================================================
-# Indsæt EFTER nøgletals-blokken (efter vis_noegletal(...)-kaldene).
-# Bruger df_nt, dvs. samme datagrundlag som nøgletallene
-# (trimmet eller ikke trimmet efter dit afkrydsningsfelt).
-# =====================================================================
 
-# Hvilken kolonne i data hører til hvilket trin i skemaet?
-# Rediger her, hvis I vil have en anden afgrænsning.
-TRIN_TABEL = {
-    "Blodprøvetagning": "Planlagt til prøvetagning",       # planlagt -> faktisk prøvetagning
-    "Transport af prøven": "Prøvetagning til modtagelse",  # prøvetagning -> modtaget i lab
-    "Analysetid": "Modtagelse til analyse",                # modtaget -> analyse
-    "Blodprøvesvar": "Analyse til godkendelse",            # analyse -> godkendt svar
-}
+# Tid pr. trin: min, median og maks
+kolonner = [
+    "Prøvetagning til modtagelse",
+    "Modtagelse til analyse",
+    "Analyse til godkendelse",
+]
 
-st.subheader("Tid pr. trin")
+st.subheader("Tid pr. trin (minutter)")
 
-medregn_neg = st.checkbox(
-    "Medregn negative tider",
-    value=False,
-    help=(
-        "Negative tider opstår, når en opgave er udført før det planlagte "
-        "tidspunkt. Som standard udelades de, da en negativ varighed ikke "
-        "siger noget om, hvor lang tid trinnet tager."
-    ),
+tid_pr_trin = (
+    df_nt[kolonner]
+    .where(df_nt[kolonner] >= 0)   # udelader negative tider
+    .agg(["min", "median", "max"])
+    .T.round(1)
 )
+tid_pr_trin.columns = ["Min", "Median", "Maks"]
 
-samlet = {}      # cellerne i skemaet: "min / median / maks"
-antal = {}       # antal observationer pr. trin
-detaljer = []    # separate tal til udvidelsen
-
-for trin, kolonne in TRIN_TABEL.items():
-    s = df_nt[kolonne].dropna()
-    if not medregn_neg:
-        s = s[s >= 0]
-
-    if s.empty:
-        samlet[trin] = "–"
-        antal[trin] = "0"
-        continue
-
-    samlet[trin] = f"{s.min():.0f} / {s.median():.0f} / {s.max():.0f}"
-    antal[trin] = f"{len(s):,}".replace(",", ".")
-    detaljer.append({
-        "Trin": trin,
-        "Min": s.min(),
-        "Median": s.median(),
-        "P95": s.quantile(0.95),
-        "Maks": s.max(),
-        "Antal": len(s),
-    })
-
-skema = pd.DataFrame(
-    [samlet, antal],
-    index=["SP i tid (min / median / maks, minutter)", "Antal observationer"],
-)
-st.table(skema)
-
-with st.expander("Vis som separate tal (kan kopieres til rapporten)"):
-    if detaljer:
-        st.dataframe(
-            pd.DataFrame(detaljer).set_index("Trin").round(1),
-            use_container_width=True,
-        )
-    st.caption(
-        "Maks er følsom over for ekstreme værdier. P95 er et mere robust "
-        "udtryk for en 'lang' tid. Hvis data er trimmet til 15.–85. "
-        "percentil, er min og maks de trimmede grænser og ikke de reelle "
-        "yderpunkter."
-    )
-
+st.table(tid_pr_trin)
 
 
 #Månedlig basis
@@ -499,38 +447,6 @@ interval_counts_2.columns = ["Tidsinterval", "Antal"]
 st.bar_chart(
     interval_counts_2,
     x="Tidsinterval",
-    y="Antal",
-    use_container_width=True
-)
-
-
-# ---------- UNIKE RKV-NUMRE PER DAG ----------
-
-st.write("Antal patienter/bestillinger pr. dag")
-
-df_unikke_rkv = (
-    df_filtered
-    .dropna(subset=["Prvt.dato", "Rkv.nr."])
-    .drop_duplicates(subset=["Rkv.nr."])
-)
-
-rkv_pr_dag = (
-    df_unikke_rkv
-    .groupby("Prvt.dato", observed=True)
-    .agg(Antal=("Rkv.nr.", "nunique"))
-    .reset_index()
-)
-
-rkv_pr_dag.columns = ["Dato", "Antal"]
-
-st.metric(
-    "Gennemsnitligt antal patienter/bestillinger pr. dag",
-    f"{rkv_pr_dag['Antal'].mean():.1f}",
-)
-
-st.bar_chart(
-    rkv_pr_dag,
-    x="Dato",
     y="Antal",
     use_container_width=True
 )
