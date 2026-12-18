@@ -504,6 +504,38 @@ st.bar_chart(
 )
 
 
+# ---------- UNIKE RKV-NUMRE PER DAG ----------
+
+st.write("Antal patienter/bestillinger pr. dag")
+
+df_unikke_rkv = (
+    df_filtered
+    .dropna(subset=["Prvt.dato", "Rkv.nr."])
+    .drop_duplicates(subset=["Rkv.nr."])
+)
+
+rkv_pr_dag = (
+    df_unikke_rkv
+    .groupby("Prvt.dato", observed=True)
+    .agg(Antal=("Rkv.nr.", "nunique"))
+    .reset_index()
+)
+
+rkv_pr_dag.columns = ["Dato", "Antal"]
+
+st.metric(
+    "Gennemsnitligt antal patienter/bestillinger pr. dag",
+    f"{rkv_pr_dag['Antal'].mean():.1f}",
+)
+
+st.bar_chart(
+    rkv_pr_dag,
+    x="Dato",
+    y="Antal",
+    use_container_width=True
+)
+
+
 # ---------- NORMALFORDELING: PRØVETAGNING TIL MODTAGELSE ----------
 
 st.write(
